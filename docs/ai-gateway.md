@@ -34,13 +34,19 @@ cannot be capped.
 
 ## Routing (config/ai.toml)
 
-| Task | Primary | Fallback |
+| Task | Primary | Fallbacks, in order |
 |---|---|---|
 | `filing_summarization` | `gemini:gemini-3.5-flash-lite` | `groq:openai/gpt-oss-120b` |
 | `financial_extraction` | `gemini:gemini-3.5-flash-lite` | `groq:openai/gpt-oss-120b` |
 | `classification` | `groq:openai/gpt-oss-20b` | `gemini:gemini-3.5-flash-lite` |
 | `complex_financial_reasoning` | `anthropic:claude-sonnet-5-5` | `gemini:gemini-3.6-flash` |
-| `research_synthesis` | `gemini:gemini-3.6-flash` | `anthropic:claude-sonnet-5-5` |
+| `research_synthesis` | `gemini:gemini-3.6-flash` | `anthropic:claude-sonnet-5-5`, then `gemini:gemini-3.5-flash-lite` |
+
+`research_synthesis` writes the answers people wait for on the search page, so
+its last fallback is Gemini's other model. When 3.6 Flash is overloaded ("high
+demand") or out of quota, Flash-Lite usually still answers. With only
+`GEMINI_API_KEY` set, Flash-Lite is the one fallback that can run. Web answers
+skip Claude, which has no Google Search grounding.
 
 Entity extraction (`parallx_ai.extract`) is `financial_extraction`. Filing
 summaries (`POST /v1/document/{id}/summary`) are `filing_summarization`. The

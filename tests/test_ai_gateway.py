@@ -129,6 +129,20 @@ class Config(unittest.TestCase):
         self.assertGreaterEqual(c.reliability.background_max_wait_s, 60)
         self.assertLess(c.reliability.max_retry_wait_s, 60)
 
+    def test_an_answer_needs_only_the_gemini_key(self):
+        """The shipped route, with Gemini 3.6 Flash overloaded and no Anthropic
+        key: the answer still comes, from Gemini's other model."""
+        c = load(env={}, today=date(2026, 11, 21))
+        tries = c.reliability.max_attempts
+        busy = [fail(ErrorKind.OVERLOADED, status=503) for _ in range(tries)]
+        g, _, p, _ = gw(cfg=c, gemini=Script("gemini", *busy, ok("Revenue rose [1].")),
+                        anthropic=Script("anthropic", fail(ErrorKind.AUTH)))
+        r = g.complete(req(task=TaskType.RESEARCH_SYNTHESIS), CTX)
+        self.assertEqual((r.provider, r.model), ("gemini", "gemini-3.5-flash-lite"))
+        self.assertEqual(p["gemini"].calls,
+                         ["gemini-3.6-flash"] * tries + ["gemini-3.5-flash-lite"])
+        self.assertEqual(p["anthropic"].calls, ["claude-sonnet-5-5"])
+
     def test_one_environment_variable_moves_a_task_from_gemini_to_claude(self):
         """The success criterion: a configuration change, no code change."""
         c = from_dict(RAW, env={"AI_ROUTE_FILING_SUMMARIZATION": "anthropic:sonnet,gemini:flash"},
