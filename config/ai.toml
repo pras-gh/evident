@@ -38,7 +38,11 @@ filing_summarization        = ["gemini:gemini-3.5-flash-lite", "groq:openai/gpt-
 financial_extraction        = ["gemini:gemini-3.5-flash-lite", "groq:openai/gpt-oss-120b"]
 classification              = ["groq:openai/gpt-oss-20b", "gemini:gemini-3.5-flash-lite"]
 complex_financial_reasoning = ["anthropic:claude-sonnet-5-5", "gemini:gemini-3.6-flash"]
-research_synthesis          = ["gemini:gemini-3.6-flash", "anthropic:claude-sonnet-5-5"]
+# Someone is waiting on this one, so it ends on a second Gemini model: when
+# Gemini 3.6 Flash is overloaded ("high demand") or its quota is spent, Flash-Lite
+# is usually still answering, and with only a Gemini key that is the one
+# fallback that can run.
+research_synthesis          = ["gemini:gemini-3.6-flash", "anthropic:claude-sonnet-5-5", "gemini:gemini-3.5-flash-lite"]
 
 # Defaults; an organization row can override any of them.
 [limits]
