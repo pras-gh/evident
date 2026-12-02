@@ -2,7 +2,7 @@
 # The backend image's entrypoint: one image, a role per service.
 #
 #   tools/serve.sh api       the API on $PORT, behind the host's proxy
-#   tools/serve.sh sync      the S&P 500 sync: backfill, then new filings every 10 min
+#   tools/serve.sh sync      the S&P 500 sync: backfill, new filings, alert emails
 #   tools/serve.sh migrate   alembic upgrade head: the API service's pre-deploy command
 #   tools/serve.sh check     can DATABASE_URL serve the API: version, pgvector, migration
 #

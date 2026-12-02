@@ -203,6 +203,22 @@ anchor is the target. Each highlight also carries `highlight_color`, the cited
 entity's colour. A page inside the filing with
 no stored text is an empty `200`; a page outside it is a `404` naming the range.
 
+### Filing alerts
+
+New filings by the companies a person researches — see `docs/sync.md` for
+who is emailed when. What a plan gives is enforced here as in the worker: on
+Free, the list stops at the last digest time and counts what came since.
+
+| | |
+| --- | --- |
+| `GET /v1/me/filings?limit=` | new filings by your companies, newest first: `mode` (`instant` or `digest`), `items`, `held`, `next_digest_at` |
+| `GET /v1/filings/{accession}` | one filing as its alert states it: accepted when, the trading session, items, and every change it can cite; `403 research_required` for a company you don't research |
+| `GET /v1/me/alerts` | your alert settings: on or off, the digest's time and zone, how alerts reach you |
+| `POST /v1/me/alerts` | `{enabled?, digest_time?: "HH:MM", timezone?: "Area/City"}`; `422 unknown_timezone` |
+| `POST /v1/alerts/unsubscribe?token=` | email alerts off, from an email's link; no sign-in (RFC 8058 one-click) |
+| `POST /v1/alerts/resubscribe?token=` | back on |
+| `GET /v1/alerts/unsubscribe?token=` | changes nothing: `303` to the app's `/unsubscribe` page, since mail scanners follow links |
+
 ### `GET /health`
 
 Liveness plus a real database round-trip.

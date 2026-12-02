@@ -102,9 +102,11 @@ cd apps/web && npm test
 
 | Page | What it shows | Backed by |
 | --- | --- | --- |
-| `/` | signed in: your companies, usage and plan; for everyone: every company on record | `GET /v1/me/usage`, `/v1/me/subscription`, `/v1/companies`, `/v1/sync` |
+| `/` | signed in: your companies, their new filings, usage and plan; for everyone: every company on record | `GET /v1/me/usage`, `/v1/me/subscription`, `/v1/me/filings`, `/v1/companies`, `/v1/sync` |
+| `/filings/{accession}` | a new filing as its alert states it: when, which session, what changed | `GET /v1/filings/{accession}` |
+| `/unsubscribe` | one-click unsubscribe from alert emails, with an undo | `POST /v1/alerts/unsubscribe` |
 | `/signin`, `/welcome` | sign in or create an account; first-time onboarding | `POST /v1/auth/session` |
-| `/pricing`, `/account`, `/billing/success` | plans, checkout, the plan and its billing | `GET /v1/plans`, `POST /v1/billing/checkout`, `GET /v1/billing/portal` |
+| `/pricing`, `/account`, `/billing/success` | plans, checkout, the plan and its billing; alert settings | `GET /v1/plans`, `POST /v1/billing/checkout`, `GET /v1/billing/portal`, `/v1/me/alerts` |
 | `/memory/{ticker}` | financial statements, filings, memory cards, recent changes | `GET /v1/companies/{t}`, `/financials`, `/filings`, `/cards`, `/cards/{kind}`, `/v1/company/{t}/timeline` |
 | `/timeline/{ticker}` | what changed between filings | `GET /v1/company/{t}/timeline` |
 | `/admin/ai-usage` | AI spend, failures and limits — platform admins | `GET /v1/ai-usage/summary` |
@@ -116,8 +118,10 @@ cd apps/web && npm test
 
 - **Filing lists** come from the Submissions API.
 - **Financial statements** come from Company Facts.
-- **New filings** are found by polling the latest-filings feed every 10
-  minutes, which also sends alerts.
+- **New filings** are found by polling the latest-filings feed, every minute
+  in EDGAR's filing hours. Each is emailed to the people who research the
+  company: as filed on Iix and IIx, in a daily digest on Free. In development
+  the emails are written to the worker's log.
 - **A filing's text** is downloaded on demand.
 - **Whole histories** come from the bulk ZIPs (`tools/sec_bulk.py`).
 

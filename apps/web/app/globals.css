@@ -1157,6 +1157,61 @@ a.bars-row:hover{background:var(--surface-2)}
 .acct-cos a:hover{color:var(--ink)}
 .acct-since{font-size:12px;color:var(--faint)}
 
+/* home: new filings by your companies */
+.yf{display:grid;gap:4px}
+.yf-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.yf-head .dash-k{margin-bottom:0}
+.yf-settings{font-size:12.5px;color:var(--muted)}
+.yf-settings:hover{color:var(--ink)}
+.yf-mode{margin:0 0 6px}
+.yf-row{display:grid;grid-template-columns:84px 52px 44px minmax(0,1fr) auto;align-items:center;
+  gap:10px;height:34px;padding:0 10px;margin:0 -10px;border-radius:8px;color:var(--ink-2);
+  transition:background .14s,color .14s}
+.yf-row:hover{background:var(--surface-2);color:var(--ink)}
+.yf-row .dir-tk{width:auto}
+.yf-session{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.yf-held{margin-top:8px;padding:9px 12px;border-radius:10px;font-size:12.5px;line-height:1.5;
+  color:var(--ink-2);background:var(--surface-2);border:1px solid var(--line)}
+.yf-held a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+@media (max-width:640px){
+  .yf-row{grid-template-columns:64px 48px minmax(0,1fr);height:auto;min-height:34px;padding:6px 10px}
+  .yf-row .jf-form,.yf-session{display:none}
+}
+
+/* account: filing alerts */
+.al{display:grid;gap:12px}
+.al-toggle{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--ink);cursor:pointer}
+.al-toggle input{width:16px;height:16px;accent-color:var(--emerald)}
+.al-digest{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
+.al-field{display:grid;gap:5px;font-size:12px;color:var(--muted)}
+.al-field input,.al-field select{height:36px;padding:0 10px;border-radius:9px;border:1px solid var(--line-2);
+  background:var(--surface-2);color:var(--ink);font:inherit;font-size:13.5px;color-scheme:dark}
+.al-field select{max-width:min(260px,70vw)}
+.al-fine{color:var(--muted)}
+
+/* unsubscribe */
+.unsub{display:grid;gap:12px;justify-items:start}
+.unsub h1{margin-bottom:0}
+
+/* a filing, as its alert states it */
+.fl .eyebrow{margin-bottom:8px}
+.fl h1{font-size:24px;line-height:1.25}
+.fl-facts{display:grid;gap:8px;margin:18px 0 8px;padding:14px 16px;border-radius:14px;
+  border:1px solid var(--line);background:var(--surface)}
+.fl-facts div{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;font-size:13.5px}
+.fl-facts dt{color:var(--muted)}
+.fl-facts dd{color:var(--ink);margin:0}
+.fl-changes{list-style:none;padding:0!important;display:grid;gap:14px!important}
+.fl-changes li{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+.fl-changes blockquote{margin:8px 0;padding:6px 12px;border-left:3px solid var(--line-2);
+  font-size:13.5px;line-height:1.6;color:var(--ink-2)}
+.fl-sum{color:var(--muted)}
+.fl-links{display:flex;flex-wrap:wrap;gap:16px;margin-top:22px!important}
+.fl-fine{font-size:12.5px!important;color:var(--muted)!important}
+@media (max-width:640px){
+  .fl-facts div{grid-template-columns:1fr;gap:2px}
+}
+
 /* terms, privacy, about */
 .doc{max-width:680px;margin:0 auto;padding:44px 24px 90px}
 .doc h1{font-size:28px;font-weight:600;letter-spacing:-.03em;margin-bottom:16px}

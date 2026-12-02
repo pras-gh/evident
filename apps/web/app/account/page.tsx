@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AccountActions } from "@/components/account/AccountActions";
+import { AlertSettingsForm } from "@/components/account/AlertSettings";
 import { AppHeader } from "@/components/brand/AppHeader";
 import { UsageMeter } from "@/components/billing/UsageMeter";
-import { getSubscription, getUsage, getViewer } from "@/lib/api";
+import { getAlertSettings, getSubscription, getUsage, getViewer } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Your account — Parallx" };
 export const dynamic = "force-dynamic";
@@ -15,7 +16,8 @@ const day = (iso: string | null) => iso
 export default async function Account() {
   const viewer = await getViewer();
   if (!viewer) redirect("/signin?next=/account");
-  const [usage, sub] = await Promise.all([getUsage(), getSubscription()]);
+  const [usage, sub, alerts] = await Promise.all([
+    getUsage(), getSubscription(), getAlertSettings().catch(() => null)]);
   const paid = sub?.source === "subscription" || sub?.source === "grace";
   return (
     <>
@@ -62,6 +64,13 @@ export default async function Account() {
                           canCancel={paid && !sub?.cancel_at_period_end}
                           periodEnd={sub?.current_period_end ?? null} />
         </section>
+
+        {alerts && (
+          <section className="acct-card" id="alerts" aria-labelledby="alerts-h">
+            <h2 id="alerts-h">Filing alerts</h2>
+            <AlertSettingsForm initial={alerts} />
+          </section>
+        )}
 
         {usage && (
           <section className="acct-card" aria-labelledby="use-h">

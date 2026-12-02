@@ -169,6 +169,12 @@ def stored(payload=FACTS):
 
 
 class Feed(unittest.TestCase):
+    def setUp(self):
+        env = mock.patch.dict(os.environ)          # the default ALERT_FORMS
+        env.start()
+        self.addCleanup(env.stop)
+        os.environ.pop("ALERT_FORMS", None)
+
     def test_entries_are_read_and_amendments_left_out(self):
         tenq = edgar.parse_latest(FEED.encode("latin-1"), form_type="10-Q")
         self.assertEqual([(f.cik, f.accession) for f in tenq],
@@ -195,13 +201,21 @@ class Feed(unittest.TestCase):
             calls.append((form, start))
             return page(100) if start == 0 else page(400)   # page 2 reaches past it
 
+        forms = ("10-K", "10-Q", "8-K", "20-F", "40-F", "6-K")
         with mock.patch.object(edgar, "latest_filings", latest):
             sync_worker.read_feed(NOW - timedelta(minutes=120))
-            self.assertEqual(calls, [(f, s) for f in sync_worker.WATCH_FORMS for s in (0, 100)])
+            self.assertEqual(calls, [(f, s) for f in forms for s in (0, 100)])
             calls.clear()
             sync_worker.read_feed(None)
-            self.assertEqual(calls, [(f, 0) for f in sync_worker.WATCH_FORMS],
-                             "first poll: a page each")
+            self.assertEqual(calls, [(f, 0) for f in forms], "first poll: a page each")
+
+    def test_every_form_that_alerts_is_read_from_the_feed(self):
+        from workers import sync_worker
+        self.assertEqual(sync_worker.feed_forms(), ("10-K", "10-Q", "8-K", "20-F", "40-F", "6-K"),
+                         "foreign filers' annual reports and 6-Ks alert too")
+        with mock.patch.dict(os.environ, {"ALERT_FORMS": "8-K,10-K/A,S-1"}):
+            self.assertEqual(sync_worker.feed_forms(), ("10-K", "10-Q", "8-K"),
+                             "never an amendment or a form the index leaves out")
 
 
 class Universe(unittest.TestCase):
@@ -478,7 +492,9 @@ class Sync(_Edgar, unittest.TestCase):
         from parallx_retrieval.embed import EmbeddingError
         from workers import sync_worker
         clock = [NOW]
-        w = sync_worker.Watch(DSN, clock=lambda: clock[0], sleep=lambda s: None)
+        # a fixed interval: the default is a minute in EDGAR's filing hours
+        w = sync_worker.Watch(DSN, every=sync_worker.POLL_EVERY, clock=lambda: clock[0],
+                              sleep=lambda s: None)
         self.publish(with_new=True)
         with fixture_origin(self.tree):
             self.assertEqual(w.turn(), "poll")            # NVIDIA, from the feed

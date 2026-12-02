@@ -15,12 +15,11 @@ from __future__ import annotations
 from datetime import date
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from parallx_db import Chunk, Company, Document, Entity, EntityMention
+from parallx_db import Company
+from parallx_db import timeline as shared
 from parallx_graph import timeline as engine
-from parallx_parser.anchors import paragraph_page, split_chunk
 
 from ..deps import get_db
 from ..access import get_company
@@ -40,63 +39,9 @@ def filing_url(cik: str, accession: str) -> str:
 
 
 async def load_timeline(db: AsyncSession, company: Company) -> engine.Timeline:
-    documents = (await db.execute(
-        select(Document).where(Document.company_id == company.id))).scalars().all()
-    filings = [engine.Filing(document_id=d.id, accession=d.accession,
-                             form_type=d.form_type, filed_at=d.filed_at,
-                             fiscal_period=d.fiscal_period, page_count=d.page_count)
-               for d in documents]
-
-    topics = [engine.Topic(entity_id=e.id, slug=e.slug, name=e.name,
-                           entity_type=e.entity_type)
-              for e in (await db.execute(
-                  select(Entity).where(Entity.company_id == company.id))).scalars()]
-
-    rows = (await db.execute(
-        select(EntityMention.id, EntityMention.entity_id, EntityMention.document_id,
-               EntityMention.chunk_id, EntityMention.paragraph_id, EntityMention.page,
-               EntityMention.quote, EntityMention.confidence)
-        .join(Entity, Entity.id == EntityMention.entity_id)
-        .where(Entity.company_id == company.id))).all()
-
-    # Paragraph text, so evidence for an expansion can be a paragraph that is
-    # new this year rather than one carried over unchanged. Only the chunks
-    # something cites are read.
-    chunk_ids = {r.chunk_id for r in rows if r.chunk_id is not None}
-    texts: dict[tuple[int, str | None], str] = {}
-    if chunk_ids:
-        for c in (await db.execute(
-                select(Chunk.id, Chunk.text, Chunk.paragraph_ids, Chunk.page_number)
-                .where(Chunk.id.in_(chunk_ids)))).all():
-            paragraphs = split_chunk(c.text, c.paragraph_ids, c.page_number)
-            if paragraphs is None:
-                texts[(c.id, None)] = c.text
-            else:
-                texts.update(((c.id, p.paragraph_id), p.text) for p in paragraphs)
-
-    mentions = [engine.Mention(
-        entity_id=r.entity_id, document_id=r.document_id, chunk_id=r.chunk_id,
-        paragraph_id=r.paragraph_id,
-        # the paragraph's own page, as the evidence resolver reports it
-        page=paragraph_page(r.paragraph_id, r.page),
-        quote=r.quote, confidence=r.confidence, mention_id=r.id,
-        text=(texts.get((r.chunk_id, r.paragraph_id)) or texts.get((r.chunk_id, None))
-              if r.chunk_id is not None else None),
-    ) for r in rows]
-
-    # Each filing's whole text, so a topic is reported new or dropped only when
-    # the text bears it out, not merely because extraction named it
-    # differently in one of the two years.
-    parts: dict[int, list[str]] = {}
-    for r in (await db.execute(
-            select(Chunk.document_id, Chunk.text)
-            .join(Document, Document.id == Chunk.document_id)
-            .where(Document.company_id == company.id)
-            .order_by(Chunk.document_id, Chunk.ordinal))).all():
-        parts.setdefault(r.document_id, []).append(r.text)
-    full_text = {doc: "\n\n".join(chunks) for doc, chunks in parts.items()}
-
-    return engine.build_timeline(filings, topics, mentions, full_text)
+    """`parallx_db.timeline.load_timeline`, which the alert worker reads too."""
+    company_id = company.id
+    return await db.run_sync(lambda sync: shared.load_timeline(sync, company_id))
 
 
 def _ref(f: engine.Filing | None) -> TimelineFilingRef | None:

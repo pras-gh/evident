@@ -4,7 +4,7 @@
 #
 #   tools/dev.sh api     FastAPI on :8000
 #   tools/dev.sh web     Next.js on :3000, pointed at the API
-#   tools/dev.sh sync    the S&P 500 sync: backfill, then new filings every 10 min
+#   tools/dev.sh sync    the S&P 500 sync: backfill, new filings, alert emails (to the log)
 set -e
 cd "$(dirname "$0")/.."
 # Parsed as KEY=value data, not sourced as shell: connection strings carry

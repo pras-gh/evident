@@ -183,8 +183,10 @@ an INR flow is verified.
    - No domain and no healthcheck: it serves nothing.
 
    It backfills the S&P 500's filing lists and financial statements (hours,
-   the first time), then checks EDGAR every 10 minutes. Annual reports are
-   read on demand, when someone researches a company.
+   the first time), then checks EDGAR every minute while EDGAR accepts filings
+   (6 a.m.–10 p.m. ET on weekdays) and every 10 minutes otherwise, and emails
+   filing alerts. Annual reports are read on demand, when someone researches a
+   company.
 4. Set the variables. Use Railway's **shared variables** for whatever both
    services read, and reference them from each service.
 
@@ -196,7 +198,11 @@ an INR flow is verified.
    | `SEC_USER_AGENT` | ✓ | ✓ | `Parallx <a contact email>`; EDGAR refuses requests without one |
    | `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`, `VOYAGE_API_KEY` | ✓ | ✓ | `voyage`, `voyage-4-large`, the key |
    | `GEMINI_API_KEY` (and/or `GROQ_API_KEY`, `ANTHROPIC_API_KEY`) | ✓ | ✓ | AI answers and extraction |
-   | `APP_URL`, `CORS_ORIGINS` | ✓ | | `https://app.ll.ax` |
+   | `APP_URL` | ✓ | ✓ | `https://app.ll.ax`; every alert email links to it |
+   | `CORS_ORIGINS` | ✓ | | `https://app.ll.ax` |
+   | `MAIL_TRANSPORT`, `MAIL_FROM` | | ✓ | `resend` or `smtp`; `Parallx <alerts@…>` on a domain the provider has verified |
+   | `RESEND_API_KEY`, or `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | | ✓ | from the mail provider |
+   | `MAIL_REPLY_TO`, `SMTP_SECURITY`, `ALERT_FORMS` | | optional | see `.env.example` |
    | `AUTH_PROVIDER`, `FIREBASE_PROJECT_ID` | ✓ | | `firebase`, the project ID |
    | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | ✓ | | from Stripe |
    | `STRIPE_PRICE_IIX_MONTHLY`, `…_IIX_ANNUAL`, `…_IIX_ANALYST_MONTHLY`, `…_IIX_ANALYST_ANNUAL` | ✓ | | the four price IDs |
@@ -209,6 +215,16 @@ an INR flow is verified.
    answers, the deploy never goes live. Dev sign-in, a local file store and a
    plain-http `APP_URL` are all refused. Missing Stripe or AI keys are only
    warnings: the API starts with billing or answers off and says so.
+
+   Filing alerts are emailed by `sync`, through the transport `MAIL_TRANSPORT`
+   names: `resend` (an API key) or `smtp` (any provider's relay). Either way,
+   verify the sending domain with the provider (its SPF and DKIM records) and
+   use an address on it as `MAIL_FROM`. Without `MAIL_TRANSPORT`, or with an
+   `APP_URL` that isn't https, `sync` runs without email and says so in its
+   first log lines; the app still lists new filings, and the alerts queued
+   meanwhile go out once email is set (late ones in the next daily digest).
+   `MAIL_TRANSPORT=log`, which only writes each email to the log, is refused
+   in production.
 5. Optionally, keep the setup as code: `railway config pull` writes it to
    `.railway/railway.ts` for review. Railway doesn't read that file on push;
    `railway config apply` applies it.
