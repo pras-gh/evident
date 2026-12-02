@@ -381,8 +381,22 @@ class PollSchedule(unittest.TestCase):
         minute, ten = timedelta(minutes=1), timedelta(minutes=10)
         for when, want in ((datetime(2026, 12, 9, 6, 0), minute), (datetime(2026, 12, 9, 16, 5), minute),
                            (datetime(2026, 12, 9, 21, 59), minute), (datetime(2026, 12, 9, 22, 0), ten),
-                           (datetime(2026, 12, 9, 5, 59), ten), (datetime(2026, 12, 12, 12, 0), ten)):
+                           (datetime(2026, 12, 9, 5, 49), ten), (datetime(2026, 12, 12, 12, 0), ten)):
             self.assertEqual(poll_every(when.replace(tzinfo=ET)), want, when)
+
+    def test_the_first_look_of_the_day_is_when_the_hours_start(self):
+        from workers.sync_worker import poll_every
+        from parallx_parser.market import ET
+        for when, want in ((datetime(2026, 12, 9, 5, 52), timedelta(minutes=8)),
+                           (datetime(2026, 12, 9, 5, 59, 30), timedelta(seconds=30)),
+                           (datetime(2026, 12, 14, 5, 55), timedelta(minutes=5)),   # Monday
+                           (datetime(2026, 12, 13, 5, 55), timedelta(minutes=10)),  # Sunday
+                           (datetime(2026, 12, 11, 23, 55), timedelta(minutes=10)), # Friday night
+                           (datetime(2027, 3, 15, 5, 51), timedelta(minutes=9))):   # after DST began
+            self.assertEqual(poll_every(when.replace(tzinfo=ET)), want, when)
+        # from UTC, as the worker's clock gives it: 10:55 UTC is 5:55 a.m. EST
+        self.assertEqual(poll_every(datetime(2026, 12, 9, 10, 55, tzinfo=timezone.utc)),
+                         timedelta(minutes=5))
 
 
 # ---------------------------------------------------------------- database

@@ -62,7 +62,8 @@ the latest annual report of the N most-asked-about companies.
 first one that has work:
 
 1. **Poll.** It reads the latest-filings feed every minute while EDGAR accepts
-   filings (6 a.m.–10 p.m. ET on weekdays) and every 10 minutes otherwise, for
+   filings (6 a.m.–10 p.m. ET on weekdays, the first look at 6:00 sharp) and
+   every 10 minutes otherwise, for
    10-K, 10-Q and 8-K and any other form in `ALERT_FORMS` (20-F, 40-F and 6-K
    by default). That is one request per form, covering every company. For each
    tracked company with a filing not indexed yet, it:

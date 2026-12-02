@@ -132,9 +132,17 @@ def _now() -> datetime:
 
 def poll_every(now: datetime) -> timedelta:
     """How long until the next look at the feed: `FAST_POLL` in EDGAR's
-    filing hours, `POLL_EVERY` outside them, when almost nothing is filed."""
+    filing hours; outside them, when almost nothing is filed, `POLL_EVERY`,
+    cut short so that a look falls on the hours' start (6:00 a.m., not 6:08)."""
     et = now.astimezone(ET)
-    return FAST_POLL if et.weekday() < 5 and et.hour in FILING_HOURS else POLL_EVERY
+    if et.weekday() < 5 and et.hour in FILING_HOURS:
+        return FAST_POLL
+    day = et.date() + timedelta(days=0 if et.hour < FILING_HOURS.start else 1)
+    while day.weekday() >= 5:
+        day += timedelta(days=1)
+    opens = datetime(day.year, day.month, day.day, FILING_HOURS.start, tzinfo=ET)
+    # in UTC: a difference of two New York times ignores a clock change between them
+    return min(POLL_EVERY, opens.astimezone(timezone.utc) - now.astimezone(timezone.utc))
 
 
 def watched(url: str | None, universe: list[Tracked] | None = None) -> list[Tracked]:
