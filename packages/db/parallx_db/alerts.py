@@ -456,8 +456,8 @@ def changes_for(db: Session, filing: Filing, company: Company, *, app_url: str,
         Document.accession == filing.accession)).scalar()
     if document_id is None:
         return {"status": "not_read", "items": [], "more": 0,
-                "note": "Parallx hasn't read this filing yet. What changed shows on the "
-                        "filing's page, with the paragraph that says so, once it has."}
+                "note": "Parallx hasn't read this filing yet, so it has no changes to cite. "
+                        "Once it has, they are listed with the filing in Parallx."}
     if not db.execute(select(exists().where(EntityMention.document_id == document_id))).scalar():
         return {"status": "not_extracted", "items": [], "more": 0,
                 "note": "Parallx has this filing's text but hasn't extracted what it says, "

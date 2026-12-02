@@ -742,7 +742,8 @@ class Digest(_People, unittest.TestCase):
             "NVDA filed an 8-K (current report): results of operations",
             "NVDA filed a 10-Q (quarterly report) for the period ended 2026-10-26",
             "MSFT filed a 10-Q (quarterly report) for the period ended 2026-09-30"])
-        self.assertIn("Parallx hasn't read this filing yet.", d.text)
+        self.assertIn("Parallx hasn't read this filing yet, so it has no changes to cite.",
+                      d.text)
         self.assertIn("Trading session: Regular session (9:30 a.m.–4:00 p.m. ET)", d.text)
         self.assertIsNone(ADVICE.search(d.text))
 
