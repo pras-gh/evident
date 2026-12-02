@@ -51,6 +51,7 @@ PLAN_COPY = {
         ("Historical company timelines", True),
         ("Source-linked evidence viewer", True),
         ("{ai} AI research queries to start", True),
+        ("A daily email digest of your companies' new filings", True),
     ]),
     "investor": ("For curious investors who want to research smarter.", [
         ("Track up to {companies} companies", True),
@@ -59,12 +60,12 @@ PLAN_COPY = {
         ("SEC filing intelligence", True),
         ("AI research assistant", True),
         ("Source-linked evidence viewer", True),
-        ("Weekly change alerts", False),
+        ("Filing alerts by email, as EDGAR accepts them", True),
         ("{ai} AI research queries/month", True),
     ]),
     "analyst": ("For serious investors and independent equity analysts.", [
         ("Track up to {companies} companies", True),
-        ("Everything in Iix", True),
+        ("Everything in Iix, including filing alerts as filed", True),
         ("{ai} AI research queries/month", True),
         ("Advanced commitment comparisons", False),
         ("Multi-year management narrative analysis", False),

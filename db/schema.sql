@@ -1082,4 +1082,84 @@ CREATE TABLE rate_limits (
 
 UPDATE alembic_version SET version_num='0018' WHERE alembic_version.version_num = '0017';
 
+
+ALTER TABLE filings ADD COLUMN news_at TIMESTAMP WITH TIME ZONE;
+
+ALTER TABLE filings ADD COLUMN fanned_out_at TIMESTAMP WITH TIME ZONE;
+
+CREATE INDEX ix_filings_news_pending ON filings (news_at) WHERE news_at is not null and fanned_out_at is null;
+
+CREATE TABLE alert_preferences (
+    user_id UUID NOT NULL, 
+    enabled BOOLEAN DEFAULT 'true' NOT NULL, 
+    digest_time TIME WITHOUT TIME ZONE DEFAULT '07:00' NOT NULL, 
+    timezone VARCHAR(64) DEFAULT 'America/New_York' NOT NULL, 
+    unsubscribe_token VARCHAR(64) NOT NULL, 
+    last_digest_at TIMESTAMP WITH TIME ZONE, 
+    next_digest_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_alert_preferences PRIMARY KEY (user_id), 
+    CONSTRAINT uq_alert_preferences_unsubscribe_token UNIQUE (unsubscribe_token), 
+    CONSTRAINT fk_alert_preferences_user_id_users FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_alert_preferences_next_digest_at ON alert_preferences (next_digest_at);
+
+CREATE TABLE alert_emails (
+    id BIGSERIAL NOT NULL, 
+    user_id UUID NOT NULL, 
+    kind VARCHAR(8) NOT NULL, 
+    key VARCHAR(64) NOT NULL, 
+    to_address VARCHAR(255) NOT NULL, 
+    payload JSONB NOT NULL, 
+    status VARCHAR(12) DEFAULT 'queued' NOT NULL, 
+    attempts SMALLINT DEFAULT '0' NOT NULL, 
+    maybe_sent BOOLEAN DEFAULT 'false' NOT NULL, 
+    transport VARCHAR(16), 
+    provider_id VARCHAR(255), 
+    error TEXT, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    claimed_at TIMESTAMP WITH TIME ZONE, 
+    sent_at TIMESTAMP WITH TIME ZONE, 
+    next_attempt_at TIMESTAMP WITH TIME ZONE, 
+    CONSTRAINT pk_alert_emails PRIMARY KEY (id), 
+    CONSTRAINT uq_alert_emails_key UNIQUE (key), 
+    CONSTRAINT ck_alert_emails_kind CHECK (kind in ('instant','digest')), 
+    CONSTRAINT ck_alert_emails_status CHECK (status in ('queued','sending','sent','failed','unconfirmed')), 
+    CONSTRAINT fk_alert_emails_user_id_users FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_alert_emails_user_id ON alert_emails (user_id);
+
+CREATE INDEX ix_alert_emails_pending ON alert_emails (id) WHERE status in ('queued','sending');
+
+CREATE TABLE alert_deliveries (
+    id BIGSERIAL NOT NULL, 
+    user_id UUID NOT NULL, 
+    filing_id BIGINT NOT NULL, 
+    mode VARCHAR(8) NOT NULL, 
+    status VARCHAR(8) DEFAULT 'queued' NOT NULL, 
+    reason VARCHAR(24), 
+    email_id BIGINT, 
+    queued_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_alert_deliveries PRIMARY KEY (id), 
+    CONSTRAINT uq_alert_deliveries_user_id_filing_id UNIQUE (user_id, filing_id), 
+    CONSTRAINT ck_alert_deliveries_mode CHECK (mode in ('instant','digest')), 
+    CONSTRAINT ck_alert_deliveries_status CHECK (status in ('queued','emailed','skipped')), 
+    CONSTRAINT fk_alert_deliveries_user_id_users FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE, 
+    CONSTRAINT fk_alert_deliveries_filing_id_filings FOREIGN KEY(filing_id) REFERENCES filings (id) ON DELETE CASCADE, 
+    CONSTRAINT fk_alert_deliveries_email_id_alert_emails FOREIGN KEY(email_id) REFERENCES alert_emails (id) ON DELETE SET NULL
+);
+
+CREATE INDEX ix_alert_deliveries_queued ON alert_deliveries (mode, user_id) WHERE status = 'queued';
+
+CREATE INDEX ix_alert_deliveries_email_id ON alert_deliveries (email_id);
+
+UPDATE plans SET entitlements = entitlements || '{"filing_alerts": "digest"}'::jsonb WHERE id = 'free';
+
+UPDATE plans SET entitlements = entitlements || '{"filing_alerts": "instant"}'::jsonb WHERE id IN ('investor', 'analyst');
+
+UPDATE alembic_version SET version_num='0019' WHERE alembic_version.version_num = '0018';
+
 COMMIT;

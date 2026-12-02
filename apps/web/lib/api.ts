@@ -32,7 +32,8 @@ import type {
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import type { Me, Plan, ResearchAccess, Subscription, Usage } from "./types";
+import type { AlertFiling, AlertSettings, Me, MyFilings, Plan, ResearchAccess, Subscription,
+              Usage } from "./types";
 
 const BASE = process.env.API_URL ?? "http://localhost:8000/v1";
 export const SESSION_COOKIE = "parallx_session";
@@ -112,6 +113,12 @@ export async function researchAccess(ticker: string): Promise<AccessOutcome> {
   return res.ok ? { ok: true, access: body as ResearchAccess }
                 : { ok: false, status: res.status, body };
 }
+/** Filing alerts: your settings, your companies' new filings, one filing. */
+export const getAlertSettings = () => get<AlertSettings>(`/me/alerts`);
+export const getMyFilings = (limit = 10) => get<MyFilings>(`/me/filings?limit=${limit}`);
+export const getFiling = (accession: string) =>
+  get<AlertFiling>(`/filings/${encodeURIComponent(accession)}`);
+
 export const getCompanyFilings = (t: string, limit = 12) =>
   get<Filing[]>(`/companies/${t}/filings?limit=${limit}`, 60);
 export const getFinancials = (t: string, period: "annual" | "quarterly" = "annual") =>

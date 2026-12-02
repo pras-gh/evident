@@ -9,10 +9,12 @@ dependencies = [
   "pgvector>=0.3",
   "alembic>=1.13",
   "parallx-graph",   # the taxonomy the check constraints are generated from
+  "parallx-parser",  # paragraph anchors for the timeline; trading sessions for alerts
 ]
 
 [tool.uv.sources]
 parallx-graph  = { path = "../graph", editable = true }
+parallx-parser = { path = "../parser", editable = true }
 
 [build-system]
 requires = ["hatchling"]

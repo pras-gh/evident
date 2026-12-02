@@ -29,6 +29,9 @@ class Filing(Base):
     __table_args__ = (
         Index("ix_filings_company_id_accepted_at", "company_id", "accepted_at"),
         Index("ix_filings_accepted_at", "accepted_at"),
+        # the alert fan-out's queue: news not yet given to anyone
+        Index("ix_filings_news_pending", "news_at",
+              postgresql_where=text("news_at is not null and fanned_out_at is null")),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -49,8 +52,13 @@ class Filing(Base):
     #: when Parallx first knew of it; less `accepted_at`, how far behind it was
     first_seen_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()"))
-    #: when an alert went out for it; null for filings indexed in a backfill
+    #: when the log or webhook alert went out for it (`workers/alerts.py`)
     alerted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    #: when a poll or sweep found it as news; null for history a backfill indexed.
+    #: The people who have the company are told about these (`parallx_db.alerts`).
+    news_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    #: when its alert deliveries were queued, one per person
+    fanned_out_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
 
 class FinancialFact(Base):

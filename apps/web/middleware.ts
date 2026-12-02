@@ -4,7 +4,7 @@ const SESSION = "parallx_session";
 
 /** Research needs an account: these go to sign-in first, and come back. */
 const RESEARCH = ["/search", "/memory", "/timeline", "/evidence", "/welcome", "/account",
-                  "/billing/success"];
+                  "/billing/success", "/filings"];
 
 /**
  * Two jobs, both only to save a round trip — the API checks every request

@@ -74,7 +74,8 @@ was authenticated by the cookie must carry an `Origin` matching `APP_URL` or
 | Unique companies | 2 credits, for good | 10 at a time | 50 at a time |
 | AI research queries | 10, once (`FREE_AI_QUERIES`) | 100 a billing period | 500 a billing period |
 | SEC filings, timelines, statements, evidence viewer | yes | yes | yes |
-| Promise Tracker, alerts, monitoring, comparisons, exports, transcripts | — | coming | coming |
+| Filing alerts by email (`docs/sync.md`) | daily digest | as filed | as filed |
+| Promise Tracker, commitment alerts, monitoring, comparisons, exports, transcripts | — | coming | coming |
 
 Features that do not work yet are marked "Coming soon" on the pricing page and
 in `/v1/plans`. They are never shown as included.
