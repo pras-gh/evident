@@ -142,7 +142,8 @@ webhook. The API enforces every limit, transactionally and auditably. See
 The app runs on Vercel (`app.ll.ax`, with the landing page at `ll.ax`). The API
 and the S&P 500 sync worker run on Railway from the root `Dockerfile`, in roles
 chosen by `tools/serve.sh`. Postgres with pgvector is on Supabase, and filings,
-PDFs and page images are in Cloudflare R2 (`FILING_STORE=s3://…`). In
+PDFs and page images are in a private bucket in the same Supabase project's
+Storage, reached over its S3 API (`FILING_STORE=s3://…`; Cloudflare R2 also works). In
 production the API checks its settings as it starts and refuses to run
 without them. `/ready` gates every deploy, and CI runs on every pull request.
 See `docs/deployment.md` for the setup, step by step, and the costs.

@@ -50,11 +50,14 @@ jobs:
       - run: pip install -r requirements-dev.txt -c constraints.txt
       # the render worker's tests drive a real browser
       - run: python -m playwright install --with-deps chromium
+      # with a URL in the form a host's dashboard hands out: postgres://, and a
+      # percent-encoded part, as a password with a reserved character has
       - name: Migrations, from an empty database
         run: |
           PGPASSWORD=parallx psql -h localhost -U parallx -d parallx_test -c "create database parallx_migrate"
-          cd db && DATABASE_URL=$PG_URL/parallx_migrate python -m alembic upgrade head
-          cd .. && DATABASE_URL=$PG_URL/parallx_migrate python tools/check_db.py
+          export DATABASE_URL="postgres://parallx:parallx@localhost:5432/parallx_migrate?application_name=parallx%20migrate"
+          cd db && python -m alembic upgrade head
+          cd .. && python tools/check_db.py
       - run: python -m unittest discover -s tests
 
   web:

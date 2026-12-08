@@ -20,9 +20,11 @@ DEFAULT_URL = "postgresql+psycopg://localhost/evident"
 
 def database_url(url: str | None = None, *, async_: bool = False) -> str:
     raw = url or os.environ.get("DATABASE_URL", DEFAULT_URL)
-    # Accept the plain libpq form people paste from psql and normalise it.
-    if raw.startswith("postgresql://"):
-        raw = raw.replace("postgresql://", "postgresql+psycopg://", 1)
+    # Accept the plain libpq forms people paste (psql's postgresql://, and the
+    # postgres:// that Vercel's Supabase integration hands out) and normalise them.
+    for scheme in ("postgresql://", "postgres://"):
+        if raw.startswith(scheme):
+            return "postgresql+psycopg://" + raw[len(scheme):]
     return raw
 
 

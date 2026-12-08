@@ -29,6 +29,13 @@ class Settings(unittest.TestCase):
     def test_a_complete_production_config_starts(self):
         self.assertEqual(production.problems(GOOD), [])
 
+    def test_a_supabase_bucket_starts_with_or_without_a_style(self):
+        supabase = {**GOOD, "S3_ENDPOINT_URL": "https://abcd1234.storage.supabase.co/storage/v1/s3",
+                    "S3_REGION": "us-east-1"}
+        for style in ("", "path", " Path "):
+            with self.subTest(style=style):
+                self.assertEqual(production.problems({**supabase, "S3_ADDRESSING_STYLE": style}), [])
+
     def test_each_unsafe_setting_is_named(self):
         cases = {
             "AUTH_PROVIDER": ("dev", "AUTH_PROVIDER must be firebase"),
@@ -36,6 +43,7 @@ class Settings(unittest.TestCase):
             "FILING_STORE": ("/srv/filings", "FILING_STORE must be a bucket"),
             "CORS_ORIGINS": ("http://localhost:3000", "https:// origins only"),
             "EMBEDDING_PROVIDER": ("hashing", "EMBEDDING_PROVIDER must be voyage, gemini, openai"),
+            "S3_ADDRESSING_STYLE": ("sideways", "S3_ADDRESSING_STYLE must be auto, path, virtual"),
         }
         for name, (value, says) in cases.items():
             with self.subTest(name=name):
@@ -75,6 +83,14 @@ class Settings(unittest.TestCase):
 
 class Pools(unittest.TestCase):
     KEYS = ("DB_POOL_SIZE", "DB_MAX_OVERFLOW", "DB_PREPARED_STATEMENTS")
+
+    def test_a_pasted_url_in_either_libpq_form_means_psycopg(self):
+        from parallx_db import database_url
+        tail = "u:p%40ss@aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require"
+        for pasted in (f"postgresql://{tail}", f"postgres://{tail}"):
+            with self.subTest(pasted=pasted.split(":")[0]):
+                self.assertEqual(database_url(pasted), f"postgresql+psycopg://{tail}")
+        self.assertEqual(database_url("postgresql+psycopg://h/db"), "postgresql+psycopg://h/db")
 
     def test_sizes_and_prepared_statements_come_from_the_environment(self):
         from sqlalchemy.pool import NullPool

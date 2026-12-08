@@ -5,12 +5,12 @@ against local, CI and production without editing a checked-in file.
 """
 from __future__ import annotations
 
-import os
 from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+from parallx_db import database_url
 from parallx_db.base import Base
 from parallx_db import models  # noqa: F401  — registers every table
 
@@ -18,10 +18,11 @@ config = context.config
 if config.config_file_name:
     fileConfig(config.config_file_name)
 
-url = os.environ.get("DATABASE_URL", "postgresql+psycopg://localhost/evident")
-if url.startswith("postgresql://"):
-    url = url.replace("postgresql://", "postgresql+psycopg://", 1)
-config.set_main_option("sqlalchemy.url", url)
+url = database_url()
+# alembic's config is a ConfigParser, which reads % as interpolation: a
+# percent-encoded password (%40 for @) would stop every migration. %% is a
+# literal % to it, and engine_from_config gets the URL back as it was.
+config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
 
 target_metadata = Base.metadata
 

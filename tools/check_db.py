@@ -32,6 +32,11 @@ def main() -> int:
     if not url:
         print(f"check_db: DATABASE_URL is not set. {FIX}", file=sys.stderr)
         return 1
+    # read as the API reads it (parallx_db.session.database_url), without
+    # needing the packages on the path: a pasted postgres:// URL means psycopg
+    for scheme in ("postgresql://", "postgres://"):
+        if url.startswith(scheme):
+            url = "postgresql+psycopg://" + url[len(scheme):]
 
     from sqlalchemy import create_engine, text
     from sqlalchemy.engine import make_url
