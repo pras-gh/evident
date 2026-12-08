@@ -27,8 +27,8 @@ deploys everything; CI (`.github/workflows/ci.yml`) runs on every pull request.
 |---|---|---|
 | Vercel | Pro, about $20/month | Hobby is for non-commercial use only; charging customers needs Pro |
 | Railway | usage-based, on top of a monthly plan | the API uses up to ~2 GB while it parses a 10-K |
-| Supabase | Pro, from $25/month | Free pauses after a week without activity and has no backups |
-| Supabase Storage | in the Supabase plan: 1 GB on Free, 100 GB on Pro | the database's own project, so no second account; Cloudflare R2 (free up to 10 GB, no egress fees) works too |
+| Supabase | Pro, from $25/month | Free pauses after a week without activity, has no backups, and holds 500 MB |
+| Supabase Storage | in the Supabase plan: 1 GB on Free (50 MB a file), 100 GB on Pro | the database's own project, so no second account; Cloudflare R2 (free up to 10 GB, no egress fees) works too |
 | Firebase Authentication | free for email and Google | SMS codes need the pay-as-you-go Blaze plan |
 | Stripe | per-transaction fees | |
 
@@ -54,11 +54,13 @@ variable settings, never into a file in this repository.
 
 ## 1. Supabase: the database
 
-Create the project at supabase.com, or from Vercel (**Storage → Create
-Database → Supabase**), which opens the Supabase account through Vercel and
-bills it there. Either way it is an ordinary Supabase project with its own
-dashboard. Don't connect it to the app's Vercel project: only Railway talks
-to the database, and connecting copies its secrets into the app's variables.
+Create the project at supabase.com, or from Vercel: **Storage →
+Marketplace Database Providers → Supabase → Create**, region Washington,
+D.C. (`iad1`, which is Supabase's `us-east-1`). That opens the Supabase
+account through Vercel and bills it there, and **Open in Supabase** on the
+database's page reaches its dashboard. When Vercel offers to **Connect a
+Project**, skip it: only Railway talks to the database, and connecting copies
+its secrets into the app's variables.
 
 1. Create a project named `parallx` in **us-east-1**, with a long generated
    database password.
@@ -69,8 +71,8 @@ to the database, and connecting copies its secrets into the app's variables.
    postgresql://postgres.<project ref>:<password>@aws-<n>-us-east-1.pooler.supabase.com:5432/postgres
    ```
 
-   Put in the password (if Vercel created the project and you never saw it,
-   reset it under **Project Settings → Database**), add `?sslmode=require`,
+   Put in the password (if Vercel created the project, its database page has
+   it: **.env.local → Show secret**, `POSTGRES_PASSWORD`), add `?sslmode=require`,
    and percent-encode any reserved character in the password. This is
    `DATABASE_URL` for both Railway services; `postgres://` and
    `postgresql://` both work.
@@ -98,9 +100,10 @@ Storage's S3 API: the same project as the database, so no second account.
 
 1. Under **Storage**, create a bucket named `parallx-filings` with **Public
    bucket** off. Readers get files through the API, after its access check.
-2. Under **Storage → Settings**, check that the S3 connection is enabled and
-   copy its endpoint and region. Create an **S3 access key** and copy the
-   Access key ID and the Secret access key; the secret is shown once. These
+2. Under **Storage → S3 Configuration**, check that **S3 protocol
+   connection** is on, and copy the endpoint and region. Under **Access
+   keys**, create a **New access key** and copy the Access key ID and the
+   Secret access key; the secret is shown once. These
    keys bypass row-level security, so they go only into Railway's variables,
    never into Vercel's or the browser.
 3. These become:
@@ -362,7 +365,7 @@ When `ll.ax` resolves, switch these to the `ll.ax` addresses and redeploy:
 - **Costs to watch:**
   - Voyage embeddings, during backfills.
   - AI tokens; `AI_LIMIT_*` caps them.
-  - The bucket's size (Supabase Free holds 1 GB).
+  - On Supabase Free, the database's size (500 MB) and the bucket's (1 GB).
   - The API's memory on Railway.
 
 ## Security, in one place
