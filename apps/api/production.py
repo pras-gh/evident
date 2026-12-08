@@ -57,6 +57,11 @@ def problems(env: Mapping[str, str] = os.environ) -> list[str]:
     else:
         need("S3_ACCESS_KEY_ID", "the filing store's bucket can't be reached")
         need("S3_SECRET_ACCESS_KEY", "the filing store's bucket can't be reached")
+        from parallx_db.store import ADDRESSING_STYLES
+        style = env.get("S3_ADDRESSING_STYLE", "").strip().lower()
+        if style and style not in ADDRESSING_STYLES:
+            out.append(f"S3_ADDRESSING_STYLE must be {', '.join(ADDRESSING_STYLES)} or unset, "
+                       f"not {env['S3_ADDRESSING_STYLE']!r}: the bucket can't be reached")
 
     need("SEC_USER_AGENT", "EDGAR refuses requests that don't name a contact")
     provider = env.get("EMBEDDING_PROVIDER", "").lower()

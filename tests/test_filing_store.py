@@ -56,6 +56,43 @@ class OnDisk(unittest.TestCase):
                 store.read(bad)
 
 
+class AddressingStyle(unittest.TestCase):
+    """Supabase Storage serves buckets under /storage/v1/s3, not as host names."""
+
+    SUPABASE = "https://abcd1234.storage.supabase.co/storage/v1/s3"
+
+    def test_supabase_endpoints_are_path_style_and_others_auto(self):
+        for endpoint, style in [
+            (None, "auto"),
+            ("https://0123abcd.r2.cloudflarestorage.com", "auto"),
+            (self.SUPABASE, "path"),
+            ("https://abcd1234.supabase.co/storage/v1/s3", "path"),
+            ("https://supabase.co.attacker.example/storage/v1/s3", "auto"),
+        ]:
+            with self.subTest(endpoint=endpoint):
+                self.assertEqual(store.addressing_style(endpoint), style)
+
+    def test_the_setting_wins_and_must_be_known(self):
+        self.assertEqual(store.addressing_style(self.SUPABASE, "virtual"), "virtual")
+        self.assertEqual(store.addressing_style(None, " Path "), "path")
+        self.assertEqual(store.addressing_style(self.SUPABASE, ""), "path")
+        with self.assertRaises(ValueError):
+            store.addressing_style(None, "sideways")
+
+    def test_a_supabase_client_puts_the_bucket_in_the_path(self):
+        with mock.patch.dict(os.environ, {
+                "FILING_STORE": "s3://filings/prod", "S3_ENDPOINT_URL": self.SUPABASE,
+                "S3_REGION": "us-east-1", "S3_ACCESS_KEY_ID": "test",
+                "S3_SECRET_ACCESS_KEY": "test"}):
+            store._make_client.cache_clear()
+            try:
+                url = store._client().generate_presigned_url(
+                    "get_object", Params={"Bucket": "filings", "Key": "prod/a/pages/1.webp"})
+            finally:
+                store._make_client.cache_clear()
+        self.assertTrue(url.startswith(f"{self.SUPABASE}/filings/prod/a/pages/1.webp?"), url)
+
+
 @unittest.skipUnless(mock_aws, "needs moto: pip install -r requirements-dev.txt")
 class InABucket(unittest.TestCase):
     """FILING_STORE=s3://filings/prod: objects under prod/, typed for serving."""

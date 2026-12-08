@@ -13,9 +13,16 @@ The database stores paths relative to the store's root, so the root can move
                                        Cloudflare R2
 
 A container's disk goes with every deploy, so production keeps filings in a
-bucket. S3_ENDPOINT_URL names the service (R2:
-https://<account id>.r2.cloudflarestorage.com), S3_ACCESS_KEY_ID and
-S3_SECRET_ACCESS_KEY the key, S3_REGION the region ("auto", R2's only one).
+bucket. S3_ENDPOINT_URL names the service, S3_ACCESS_KEY_ID and
+S3_SECRET_ACCESS_KEY the key, and S3_REGION the region:
+
+    Cloudflare R2      https://<account id>.r2.cloudflarestorage.com, region "auto"
+    Supabase Storage   https://<project ref>.storage.supabase.co/storage/v1/s3,
+                       region: the project's (e.g. us-east-1)
+
+S3_ADDRESSING_STYLE is "path" (bucket in the path), "virtual" (bucket in the
+host name) or "auto". Supabase serves its buckets under a path, so its
+endpoints default to "path"; everything else defaults to "auto".
 
 Every path is checked before it is used, and one that would leave the root is
 refused: these paths reach an HTTP handler, and `../../.env` must not be
@@ -198,14 +205,35 @@ def _missing(exc: Exception) -> bool:
 
 
 def _client():
-    return _make_client(os.environ.get("S3_ENDPOINT_URL") or None,
+    endpoint = os.environ.get("S3_ENDPOINT_URL") or None
+    return _make_client(endpoint,
                         os.environ.get("S3_REGION") or "auto",
                         os.environ.get("S3_ACCESS_KEY_ID") or None,
-                        os.environ.get("S3_SECRET_ACCESS_KEY") or None)
+                        os.environ.get("S3_SECRET_ACCESS_KEY") or None,
+                        addressing_style(endpoint, os.environ.get("S3_ADDRESSING_STYLE")))
+
+
+ADDRESSING_STYLES = ("auto", "path", "virtual")
+
+
+def addressing_style(endpoint: str | None, setting: str | None = None) -> str:
+    """How the bucket appears in a request: S3_ADDRESSING_STYLE if it is set,
+    else "path" for Supabase Storage, which serves buckets under its
+    /storage/v1/s3 path and has no host name per bucket, else "auto"."""
+    if setting and setting.strip():
+        style = setting.strip().lower()
+        if style not in ADDRESSING_STYLES:
+            raise ValueError(f"S3_ADDRESSING_STYLE must be one of {', '.join(ADDRESSING_STYLES)}, "
+                             f"not {setting!r}")
+        return style
+    from urllib.parse import urlparse
+    host = (urlparse(endpoint).hostname or "") if endpoint else ""
+    return "path" if host == "supabase.co" or host.endswith(".supabase.co") else "auto"
 
 
 @functools.lru_cache(maxsize=4)
-def _make_client(endpoint: str | None, region: str, key_id: str | None, secret: str | None):
+def _make_client(endpoint: str | None, region: str, key_id: str | None, secret: str | None,
+                 style: str = "auto"):
     try:
         import boto3
         from botocore.config import Config
@@ -214,6 +242,7 @@ def _make_client(endpoint: str | None, region: str, key_id: str | None, secret: 
     # Checksums only where an operation requires one: R2 accepts the S3 API,
     # not every optional header newer SDKs add by default.
     config = Config(signature_version="s3v4", retries={"max_attempts": 5, "mode": "standard"},
+                    s3={"addressing_style": style},
                     request_checksum_calculation="when_required",
                     response_checksum_validation="when_required")
     return boto3.client("s3", endpoint_url=endpoint, region_name=region,
