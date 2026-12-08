@@ -646,3 +646,76 @@ export interface CheckoutResult {
   mode: "checkout" | "updated";
   url: string | null;
 }
+
+/** GET/POST /v1/me/alerts — how filing alerts reach you. */
+export interface AlertSettings {
+  /** email alerts at all; the home page's list does not depend on it */
+  enabled: boolean;
+  /** instant: each filing as EDGAR accepts it (Iix, IIx); digest: once a day (Free) */
+  mode: "instant" | "digest";
+  /** "07:00", in `timezone` */
+  digest_time: string;
+  timezone: string;
+  next_digest_at: string | null;
+  last_digest_at: string | null;
+  email: string | null;
+  /** why email cannot reach you */
+  email_problem: "no_email" | "email_unverified" | null;
+  /** emails sent to you, by kind */
+  sent: Record<string, number>;
+}
+
+export interface AlertChange {
+  kind: string;
+  title: string;
+  summary: string;
+  topic: string;
+  quote: string;
+  page: number | null;
+  compared_with: string | null;
+  /** the evidence viewer at the paragraph that shows it */
+  evidence_url: string;
+}
+
+export interface AlertChanges {
+  status: "changes" | "no_changes" | "baseline" | "not_compared" | "not_read" | "not_extracted";
+  items: AlertChange[];
+  more: number;
+  /** why there are no changes to show; null with changes */
+  note: string | null;
+}
+
+/** A filing as its alert states it: GET /v1/filings/{accession}, and each of
+ *  GET /v1/me/filings. */
+export interface AlertFiling {
+  accession: string;
+  ticker: string;
+  company: string;
+  cik: string;
+  form_type: string;
+  form_name: string;
+  about: string | null;
+  items: string[];
+  report_date: string | null;
+  accepted_at: string;
+  /** "Wed 2 Dec 2026, 4:31 p.m. ET" */
+  accepted_label: string;
+  session: { kind: string; label: string; trade_date: string | null };
+  url: string;
+  edgar_url: string;
+  changes: AlertChanges | null;
+}
+
+/** GET /v1/me/filings — new filings by the companies you research. */
+export interface MyFilings {
+  mode: "instant" | "digest";
+  items: AlertFiling[];
+  /** on the digest: filed since the last digest time, listed after the next */
+  held: number | null;
+  listed_until: string | null;
+  next_digest_at: string | null;
+  /** the digest's time, "07:00", in `timezone` */
+  digest_time: string;
+  timezone: string;
+  companies: number;
+}

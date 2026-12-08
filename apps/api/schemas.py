@@ -1013,3 +1013,105 @@ class FilingSummaryOut(BaseModel):
     cached: bool
     fallback: bool
     cost_usd: Decimal
+
+
+# ------------------------------------------------------------------ alerts
+
+
+class AlertSettingsIn(BaseModel):
+    """Only the fields given change."""
+    enabled: bool | None = None
+    #: "07:00", 24-hour, in `timezone`
+    digest_time: str | None = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    #: an IANA zone, "Asia/Kolkata"
+    timezone: str | None = Field(None, min_length=1, max_length=64)
+
+
+class AlertSettingsOut(BaseModel):
+    #: email alerts at all; the home page's list does not depend on it
+    enabled: bool
+    #: instant: each filing as EDGAR accepts it (Iix, IIx); digest: once a day (Free)
+    mode: Literal["instant", "digest"]
+    digest_time: str
+    timezone: str
+    #: the next digest, on the digest
+    next_digest_at: datetime | None = None
+    last_digest_at: datetime | None = None
+    #: where alerts go; null for an account made with a phone number
+    email: str | None = None
+    #: why email cannot reach you: no_email, email_unverified; null when it can
+    email_problem: str | None = None
+    #: emails sent to you, by kind (instant, digest)
+    sent: dict[str, int] = Field(default_factory=dict)
+
+
+class AlertSessionOut(BaseModel):
+    #: overnight | premarket | regular | after_hours | pause | closed
+    kind: str
+    #: "After-hours (4:00–8:00 p.m. ET)", "Market closed: Thanksgiving Day"
+    label: str
+    #: the trading day the moment belongs to; null when the market is closed
+    trade_date: date | None = None
+
+
+class FilingChangeOut(BaseModel):
+    """One change, and the paragraph that shows it: never one without."""
+    kind: str
+    title: str
+    summary: str
+    topic: str
+    quote: str
+    page: int | None = None
+    compared_with: str | None = None
+    #: the evidence viewer at the paragraph
+    evidence_url: str
+
+
+class FilingChangesOut(BaseModel):
+    #: changes | no_changes | baseline | not_compared | not_read | not_extracted
+    status: str
+    items: list[FilingChangeOut]
+    more: int = 0
+    #: why there are no changes to show, in Parallx's terms; null with changes
+    note: str | None = None
+
+
+class AlertFilingOut(BaseModel):
+    accession: str
+    ticker: str
+    company: str
+    cik: str
+    form_type: str
+    form_name: str
+    #: "results of operations", "for the period ended 2026-10-26"
+    about: str | None = None
+    #: an 8-K's items, "2.02"
+    items: list[str] = Field(default_factory=list)
+    report_date: date | None = None
+    #: when EDGAR accepted it
+    accepted_at: datetime
+    accepted_label: str
+    session: AlertSessionOut
+    #: the filing in the app, and on sec.gov
+    url: str
+    edgar_url: str
+    changes: FilingChangesOut | None = None
+
+
+class MyFilingsOut(BaseModel):
+    mode: Literal["instant", "digest"]
+    items: list[AlertFilingOut]
+    #: on the digest: filings since the last digest time, listed after the next
+    held: int | None = None
+    listed_until: datetime | None = None
+    next_digest_at: datetime | None = None
+    #: the digest's time, "07:00", in `timezone`
+    digest_time: str
+    timezone: str
+    #: companies the caller researches
+    companies: int
+
+
+class UnsubscribeOut(BaseModel):
+    #: email alerts after this request
+    enabled: bool

@@ -22,8 +22,8 @@ from parallx_ai.gateway.logs import configure_logging
 from parallx_db import store
 
 from . import production
-from .routers import (account, ai_usage, analysis, ask, billing, cards, documents,
-                      evidence, fetches,
+from .routers import (account, ai_usage, alerts, analysis, ask, billing, cards,
+                      documents, evidence, fetches,
                       graph, ingest, memory, search, sec, sync, timeline)
 from .errors import ApiError
 from .routers.search import SearchUnavailable
@@ -74,6 +74,8 @@ app.include_router(ingest.router, prefix="/v1")
 app.include_router(memory.router, prefix="/v1")
 app.include_router(search.router, prefix="/v1")
 app.include_router(sec.router, prefix="/v1")
+# after sec: /v1/filings/latest is matched before /v1/filings/{accession}
+app.include_router(alerts.router, prefix="/v1")
 app.include_router(sync.router, prefix="/v1")
 app.include_router(timeline.router, prefix="/v1")
 

@@ -1,11 +1,12 @@
 import { AppHeader } from "@/components/brand/AppHeader";
 import { CompanyDirectory } from "@/components/home/CompanyDirectory";
 import { JustFiled } from "@/components/home/JustFiled";
-import { getCompanies, getLatestFilings, getSubscription, getSyncStatus, getUsage,
-         getViewer } from "@/lib/api";
+import { YourFilings } from "@/components/home/YourFilings";
+import { getCompanies, getLatestFilings, getMyFilings, getSubscription, getSyncStatus,
+         getUsage, getViewer } from "@/lib/api";
 import { SearchBox } from "@/components/auth/SearchBox";
 import { UsageMeter } from "@/components/billing/UsageMeter";
-import type { Me, Subscription, Usage } from "@/lib/types";
+import type { Me, MyFilings, Subscription, Usage } from "@/lib/types";
 import { ago } from "@/lib/format";
 import type { SyncStatus } from "@/lib/types";
 
@@ -37,8 +38,10 @@ function Coverage({ sync }: { sync: SyncStatus | null }) {
   );
 }
 
-/** Signed in: their research, their plan, the search. */
-function Dashboard({ me, usage, sub }: { me: Me; usage: Usage | null; sub: Subscription | null }) {
+/** Signed in: their research, their companies' new filings, their plan, the search. */
+function Dashboard({ me, usage, sub, feed }: {
+  me: Me; usage: Usage | null; sub: Subscription | null; feed: MyFilings | null;
+}) {
   const first = me.name?.split(" ")[0];
   const recent = usage?.companies.slice(0, 6) ?? [];
   const free = usage?.source === "free";
@@ -90,6 +93,7 @@ function Dashboard({ me, usage, sub }: { me: Me; usage: Usage | null; sub: Subsc
           <p className="dash-meta">Research your first company: search for it above.</p>
         )}
       </div>
+      {feed && <YourFilings feed={feed} />}
     </section>
   );
 }
@@ -130,13 +134,15 @@ export default async function Home() {
     getLatestFilings(8).catch(() => []),
     getViewer(),
   ]);
-  const [usage, sub] = me ? await Promise.all([getUsage(), getSubscription()]) : [null, null];
+  const [usage, sub, feed] = me
+    ? await Promise.all([getUsage(), getSubscription(), getMyFilings(8).catch(() => null)])
+    : [null, null, null];
 
   return (
     <>
       <AppHeader />
       <main className="tl2-shell">
-        {me ? <Dashboard me={me} usage={usage} sub={sub} /> : <Intro />}
+        {me ? <Dashboard me={me} usage={usage} sub={sub} feed={feed} /> : <Intro />}
         <header className="dir-head">
           <h2 className="ev-title">All companies</h2>
           <Coverage sync={sync} />

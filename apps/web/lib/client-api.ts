@@ -4,7 +4,7 @@
  * travels with each call and the API's origin check passes; nothing here
  * holds a secret.
  */
-import type { CardDetail, CheckoutResult, Me, Subscription } from "./types";
+import type { AlertSettings, CardDetail, CheckoutResult, Me, Subscription } from "./types";
 
 /** An API path (`/v1/…`) as the browser should fetch it. */
 export function asset(apiPath: string): string {
@@ -56,3 +56,17 @@ export const openPortal = () => call<{ url: string }>("/billing/portal");
 export const cancelSubscription = () =>
   call<{ status: string; current_period_end: string | null }>("/billing/cancel",
                                                               { method: "POST" });
+
+/** Filing alerts: change what you get, and when. */
+export const saveAlertSettings = (body: Partial<Pick<AlertSettings,
+  "enabled" | "digest_time" | "timezone">>) =>
+  call<AlertSettings>("/me/alerts", { method: "POST", body: JSON.stringify(body) });
+
+/** The one-click unsubscribe from an email's link, and its undo: the token
+ *  turns email alerts off or on for its owner, signed in or not. */
+export const unsubscribeAlerts = (token: string) =>
+  call<{ enabled: boolean }>(`/alerts/unsubscribe?${new URLSearchParams({ token })}`,
+                             { method: "POST" });
+export const resubscribeAlerts = (token: string) =>
+  call<{ enabled: boolean }>(`/alerts/resubscribe?${new URLSearchParams({ token })}`,
+                             { method: "POST" });

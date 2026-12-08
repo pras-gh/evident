@@ -21,7 +21,7 @@ const COMPARE: [string, string, string, string][] = [
   ["Source-linked evidence viewer", "Included", "Included", "Included"],
   ["Financial statements from XBRL", "Included", "Included", "Included"],
   ["Management Promise Tracker", SOON, SOON, SOON],
-  ["Weekly change alerts", "—", SOON, SOON],
+  ["Filing alerts by email", "Daily digest", "As filed", "As filed"],
   ["Daily change monitoring", "—", "—", SOON],
   ["Advanced commitment comparisons", "—", "—", SOON],
   ["Exportable research reports", "—", "—", SOON],

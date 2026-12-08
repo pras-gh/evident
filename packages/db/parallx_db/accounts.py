@@ -551,25 +551,28 @@ DEFAULT_PLANS = {
                  entitlements={"promise_tracker": "basic", "timelines": "basic",
                                "evidence_viewer": True, "weekly_alerts": False,
                                "daily_monitoring": False, "advanced_comparisons": False,
-                               "exports": False, "transcripts": False}),
+                               "exports": False, "transcripts": False,
+                               "filing_alerts": "digest"}),
     "investor": dict(name="Iix", audience="For investors", monthly_price=1900,
                      annual_price=19000, max_companies=10, monthly_ai_queries=100, sort=1,
                      entitlements={"promise_tracker": "full", "timelines": "full",
                                    "evidence_viewer": True, "weekly_alerts": True,
                                    "daily_monitoring": False, "advanced_comparisons": False,
-                                   "exports": False, "transcripts": False}),
+                                   "exports": False, "transcripts": False,
+                                   "filing_alerts": "instant"}),
     "analyst": dict(name="IIx", audience="For analysts", monthly_price=3900,
                     annual_price=39000, max_companies=50, monthly_ai_queries=500, sort=2,
                     entitlements={"promise_tracker": "full", "timelines": "full",
                                   "evidence_viewer": True, "weekly_alerts": True,
                                   "daily_monitoring": True, "advanced_comparisons": True,
-                                  "exports": True, "transcripts": "where_licensed"}),
+                                  "exports": True, "transcripts": "where_licensed",
+                                  "filing_alerts": "instant"}),
 }
 
 
 def ensure_plans(db: Session) -> None:
-    """The three plans, as migration 0018 seeds them — for databases made by
-    `create_all` (tests) rather than migrations."""
+    """The three plans, as migrations 0018 and 0019 leave them — for databases
+    made by `create_all` (tests) rather than migrations."""
     for pid, values in DEFAULT_PLANS.items():
         db.execute(insert(Plan).values(id=pid, **values).on_conflict_do_nothing(
             index_elements=["id"]))

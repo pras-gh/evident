@@ -13,7 +13,8 @@ const req = (path: string, cookie?: string) =>
 describe("the middleware", () => {
   it("sends a signed-out reader to sign in, with the page to come back to", () => {
     for (const path of ["/search?q=nvidia", "/memory/nvda", "/timeline/msft", "/welcome",
-                        "/account", "/billing/success?session_id=cs_1"]) {
+                        "/account", "/billing/success?session_id=cs_1",
+                        "/filings/0001045810-26-000201"]) {
       const res = middleware(req(path));
       const to = new URL(res.headers.get("location")!);
       expect(to.pathname).toBe("/signin");
@@ -28,7 +29,8 @@ describe("the middleware", () => {
   });
 
   it("leaves public pages public", () => {
-    for (const path of ["/", "/pricing", "/signin", "/about", "/terms"]) {
+    for (const path of ["/", "/pricing", "/signin", "/about", "/terms",
+                        "/unsubscribe?token=tok_123"]) {
       expect(middleware(req(path)).headers.get("location")).toBeNull();
     }
   });
